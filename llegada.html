@@ -4,43 +4,46 @@
 <style>
 @font-face{font-family:Mincho;src:url(kanji_b.woff2);unicode-range:U+7740}
 @font-face{font-family:Gothic;src:url(gothic.woff2)}
-:root{color-scheme:light dark;--bg:light-dark(#fff,#101010);--ink:light-dark(#141414,#ededed);--mut:light-dark(#8c8c8c,#808080);--rule:light-dark(#ececec,#262626);--red:#c8102e}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101010);--card:light-dark(#fff,#1b1b1b);--ink:light-dark(#141414,#ededed);--mut:light-dark(#8c8c8c,#808080);--rule:light-dark(#ececec,#262626);--grey:light-dark(#d5d5d5,#3a3a3a);--red:#c8102e}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden}
 body{background:var(--bg);color:var(--ink);font:400 15px/1.4 Gothic,system-ui,sans-serif;user-select:none;display:flex;flex-direction:column;padding:14px 16px 16px}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:44px;transition:transform .12s,opacity .2s}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:44px;transition:transform .12s,opacity .2s,background-color .3s}
 button:active{transform:scale(.95)}
-#stage{flex:1;min-height:0;border:1px solid var(--rule);border-radius:14px;background:radial-gradient(var(--rule) 1.3px,transparent 1.4px) 0 0/22px 22px,var(--bg)}
+#stage{flex:1;min-height:0;border:1px solid var(--rule);border-radius:18px;background:radial-gradient(var(--rule) 1.3px,transparent 1.4px) 0 0/22px 22px,var(--bg)}
 #radar{width:100%;height:100%}
-#way{stroke:var(--mut);stroke-width:1.2;stroke-dasharray:.1 3.4;stroke-linecap:round;animation:walk 1s linear infinite}
-@keyframes walk{to{stroke-dashoffset:3.5}}
-#ring{fill:none;stroke:var(--red);stroke-width:.5;transform-origin:50px 16px;animation:breathe 3s ease-in-out infinite}
-@keyframes breathe{50%{transform:scale(1.14);opacity:.35}}
-#me{visibility:hidden;transition:transform 1.2s ease-in-out}.seen #me{visibility:visible}
-#far{font:700 40px/1.2 Gothic,system-ui,sans-serif;text-align:center;margin-top:12px;min-height:48px;font-variant-numeric:tabular-nums}
-#msg{color:var(--mut);text-align:center;min-height:21px}
-#go{min-height:52px;border-radius:26px;background:var(--red);color:#fff;font-weight:700;margin-top:12px;flex:none}
-#test{color:var(--mut);align-self:center;font-size:13px}.arrived #test,.arrived #mi{display:none}
-#mi{display:flex;gap:8px;justify-content:center;flex:none}
-#mi button{font-size:13px;border:1px solid var(--rule);border-radius:22px;padding:0 14px}
-#mi .ok{opacity:.45}
-.arrived #far{color:var(--red)}.arrived #ring{animation-duration:1s;stroke-width:1}
+#road,#flag{transition:stroke .4s,fill .4s}#road{fill:none;stroke:var(--red);stroke-width:16;stroke-linecap:round}
+#flow{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:1 22;stroke-linecap:round;animation:flow 1.2s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-23}}
+#flag{fill:var(--red);stroke:#fff;stroke-width:3}
+.off #road{stroke:var(--grey)}.off #flag{fill:var(--grey)}.off #flow{animation:none}
+#me{transition:transform 1.2s ease-in-out;visibility:hidden}.seen #me{visibility:visible}
+#card{margin-top:12px;padding:14px 18px;border-radius:18px;background:var(--card);box-shadow:0 2px 14px rgb(0 0 0/.1);display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+#far{font:700 36px/1.2 Gothic,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#msg{color:var(--mut);font-size:13px}
+#go{width:66px;height:38px;min-height:38px;border-radius:19px;background:var(--grey);position:relative;flex:none}
+#go::before{content:"";position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgb(0 0 0/.3);transition:transform .35s cubic-bezier(.3,1.35,.5,1)}
+#go[aria-checked=true]{background:var(--red)}#go[aria-checked=true]::before{transform:translateX(28px)}
+#ok{background:var(--red);color:#fff;font-weight:700;border-radius:22px;padding:0 24px;flex:none}
+.arrived #far{color:var(--red);font-size:28px}
+#more{display:flex;gap:8px;justify-content:center;margin-top:4px;flex:none}
+#more>button,#mi button{font-size:13px;color:var(--mut)}
+#mi{display:flex;gap:8px}#mi button{border-left:1px solid var(--rule);padding-left:8px}#mi .ok{opacity:.45}
+.arrived #more{display:none}
 #toast{position:fixed;left:24px;right:24px;bottom:120px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;text-align:center;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
 #toast.on{opacity:1}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<div id="stage"><svg id="radar" viewBox="0 0 100 110" aria-hidden="true">
-<line id="way" x1="50" y1="26" x2="50" y2="96"/>
-<circle id="ring" cx="50" cy="16" r="13"/>
-<rect x="42" y="8" width="16" height="16" rx="4.5" fill="#c8102e"/>
-<text x="50" y="19.800" text-anchor="middle" fill="#fff" font-family="Mincho,serif" font-size="10.500">着</text>
-<g id="me" style="transform:translateY(80px)"><circle cx="50" cy="16" r="4.200" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.800"/></g>
+<div id="stage"><svg id="radar" viewBox="30 20 280 440" aria-hidden="true">
+<path id="road" d="M70 430 C 70 330, 290 360, 270 260 S 90 210, 110 130 S 230 90, 250 70"/><path id="flow" d="M70 430 C 70 330, 290 360, 270 260 S 90 210, 110 130 S 230 90, 250 70"/>
+<rect id="flag" x="224" y="34" width="54" height="54" rx="14"/>
+<text x="251" y="71" text-anchor="middle" fill="#fff" font-family="Mincho,serif" font-size="30">着</text>
+<g id="me"><circle r="15" fill="var(--bg)" stroke="var(--ink)" stroke-width="9"/></g>
 </svg></div>
-<div id="far"></div><div id="msg"></div>
-<button id="go"></button>
-<button id="test">Probar</button>
-<div id="mi" hidden><button data-k="autostart">Inicio automático</button><button data-k="battery">Batería sin límites</button></div>
+<div id="card"><div><div id="far"></div><div id="msg"></div></div>
+<button id="go" role="switch" aria-checked="false" aria-label="Aviso de llegada"></button><button id="ok" hidden>Vale</button></div>
+<div id="more"><button id="test">Probar</button><div id="mi" hidden><button data-k="autostart">Inicio automático</button><button data-k="battery">Batería</button></div></div>
 <div id="toast" role="status"></div>
 <script>
 const $=s=>document.querySelector(s),C=document.body.classList;let S={},tt;
@@ -50,12 +53,15 @@ function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('on');clea
 function onState(s){
   S=s;const act=s.on&&s.ready,seen=act&&s.live&&s.dist>=0;
   C.toggle('seen',seen);C.toggle('arrived',!!s.arrived);
-  $('#far').textContent=s.arrived?'Vamos a llegar':seen?(s.dist<50?'Campus':metres(s.dist)):'';
-  $('#msg').textContent=s.arrived?'':!s.on?'Apagada':!s.ready?'Ubicación: «Permitir siempre»':!s.gps?'Enciende la ubicación':s.active===false?'Aviso de 8 a 10':'';
-  $('#go').textContent=s.arrived?'Vale':!s.on?'Encender':!s.ready?'Activar':'Apagar';
-  if(seen){const k=s.arrived?0:1-Math.exp(-Math.max(0,s.dist)/1500);$('#me').style.transform=`translateY(${(s.dist<50||s.arrived?14:18+62*k).toFixed(1)}px)`}
+  const on=s.on&&s.ready;
+  C.toggle('off',!on);$('#go').setAttribute('aria-checked',on);$('#go').hidden=!!s.arrived;$('#ok').hidden=!s.arrived;
+  $('#far').textContent=s.arrived?'Vamos a llegar':!on?'Apagada':seen?(s.dist<50?'Campus':metres(s.dist)):'Encendida';
+  $('#msg').textContent=s.arrived?'Facultad de Medicina':!s.on?'Sin aviso':!s.ready?'Ubicación: «Permitir siempre»':!s.gps?'Enciende la ubicación':'Aviso de 8 a 10';
+  const road=$('#road'),n=road.getTotalLength(),k=s.arrived||seen&&s.dist<50?.92:seen?.88*Math.exp(-s.dist/4500):0;
+  const q=road.getPointAtLength(n*k);$('#me').style.transform=`translate(${q.x}px,${q.y}px)`;
 }
-$('#go').onclick=()=>{if(S.arrived)Android.ok();else if(!S.on){Android.turn(true);if(!S.ready)Android.setup()}else if(!S.ready)Android.setup();else Android.turn(false)};
+$('#go').onclick=()=>{if(!S.on){Android.turn(true);if(!S.ready)Android.setup()}else if(!S.ready)Android.setup();else Android.turn(false)};
+$('#ok').onclick=()=>Android.ok();
 $('#test').onclick=()=>{Android.test();toast('Sonando')};
 /* Los pasos de Xiaomi se quedan hasta haber abierto los dos. */
 const pasos=()=>{const b=[...document.querySelectorAll('#mi button')];b.forEach(x=>x.classList.toggle('ok',!!localStorage[x.dataset.k]));$('#mi').hidden=!Android.xiaomi()||b.every(x=>localStorage[x.dataset.k])};
