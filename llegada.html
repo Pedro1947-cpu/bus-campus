@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Llegada</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+@font-face{font-family:Mincho;src:url(mincho.woff2)}
+@font-face{font-family:Mincho;src:url(kanji_a.woff2);unicode-range:U+5230}
+@font-face{font-family:Mincho;src:url(kanji_b.woff2);unicode-range:U+7740}
+@font-face{font-family:Gothic;src:url(gothic.woff2)}
+:root{--fg:#dcdad3;--dim:#8a8882;--line:#2c2c2a;--shu:#d8402f;--serif:Mincho,"Noto Serif CJK JP",serif}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:#000;color:var(--fg);font:400 15px/1.4 Gothic,system-ui,sans-serif;user-select:none;display:flex;flex-direction:column;padding:28px 32px 36px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:48px}
+button:active{opacity:.45}
+h1{font:400 30px/1 var(--serif);writing-mode:vertical-rl;letter-spacing:.22em;margin-left:-11px;height:76px;flex:none;align-self:flex-start}
+#radar{flex:1;min-height:0;width:100%;fill:none;stroke:var(--fg);stroke-width:.4;margin:4px 0}
+#me{visibility:hidden}.seen #me{visibility:visible}
+#far{font:400 32px/1.2 var(--serif);text-align:center}
+#msg{color:var(--dim);min-height:42px;text-wrap:balance;text-align:center;margin-top:8px}
+#go{min-height:54px;border:1px solid var(--fg);margin-top:16px;flex:none}
+#test{color:var(--dim);align-self:center;margin-top:10px}.arrived #test,.arrived #mi{display:none}
+#mi{border-top:1px solid var(--line);padding-top:14px;margin-top:8px;color:var(--dim);font-size:14px}
+#mi button{display:block;color:var(--fg);text-decoration:underline;text-decoration-color:var(--dim);text-underline-offset:5px;min-height:44px}
+#mi .ok{color:var(--dim);text-decoration:none}
+.arrived #far{color:var(--shu);font-size:42px}.arrived #ring{stroke:var(--shu)}
+#toast{position:fixed;left:24px;right:24px;bottom:150px;background:var(--fg);color:#000;padding:12px 18px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+#toast.on{opacity:1}
+[hidden]{display:none!important}
+#me{transition:cy 1.2s ease-in-out}
+#ring{transform-origin:50px 50px;animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.06);opacity:.6}}
+.arrived #ring{animation-duration:1.2s}
+#far,#msg{transition:color .4s,font-size .4s}
+button{transition:opacity .2s,transform .12s}button:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<h1 lang="ja" aria-label="Llegada">到着</h1>
+<svg id="radar" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="20" id="ring"/><circle cx="50" cy="50" r="2.200" fill="#d8402f" stroke="none"/><circle id="me" cx="50" cy="4" r="1.800" fill="#dcdad3" stroke="none"/></svg>
+<div id="far"></div><div id="msg"></div>
+<button id="go"></button>
+<button id="test">Probar</button>
+<div id="mi" hidden>Xiaomi
+  <button data-k="autostart">1. Inicio automático</button>
+  <button data-k="battery">2. Batería sin restricciones</button></div>
+<div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s),C=document.body.classList;let S={},tt;
+const metres=m=>m<1000?Math.round(m/10)*10+' m':String(+(m/1000).toFixed(1)).replace('.',',')+' km';
+function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3500)}
+/* El punto claro eres tú; al tocar el círculo, suena el aviso. */
+function onState(s){
+  S=s;const act=s.on&&s.ready,seen=act&&s.live&&s.dist>=0;
+  C.toggle('seen',seen);C.toggle('arrived',!!s.arrived);
+  $('#far').textContent=s.arrived?'Vamos a llegar':'Facultad de Medicina';
+  $('#msg').textContent=s.arrived?'':!s.on?'Apagada':!s.ready?'Ubicación: «Permitir siempre»':!s.gps?'Enciende la ubicación':seen?s.dist<50?'En el campus':'A '+metres(s.dist):'Encendida';
+  $('#go').textContent=s.arrived?'Vale':!s.on?'Encender':!s.ready?'Activar':'Apagar';
+  if(seen){const k=s.arrived?1:s.dist/430;$('#me').setAttribute('cy',50-(s.dist<50&&!s.arrived?8:20+26*(1-Math.exp(-k/12))))}
+}
+$('#go').onclick=()=>{if(S.arrived)Android.ok();else if(!S.on){Android.turn(true);if(!S.ready)Android.setup()}else if(!S.ready)Android.setup();else Android.turn(false)};
+$('#test').onclick=()=>{Android.test();toast('Sonando')};
+/* Los pasos de Xiaomi se quedan hasta haber abierto los dos. */
+const pasos=()=>{const b=[...document.querySelectorAll('#mi button')];b.forEach(x=>x.classList.toggle('ok',!!localStorage[x.dataset.k]));$('#mi').hidden=!Android.xiaomi()||b.every(x=>localStorage[x.dataset.k])};
+document.querySelectorAll('#mi button').forEach(b=>b.onclick=()=>{localStorage[b.dataset.k]=1;Android[b.dataset.k]();setTimeout(pasos,1500)});
+setInterval(()=>{if(!document.hidden)Android.state()},1000);
+pasos();Android.state();
+</script></body></html>
