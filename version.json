@@ -1,9 +1,9 @@
 {
- "web": 19,
+ "web": 20,
  "apk": 14,
  "files": {
-  "index.html": "99530544ff5e646650dbad5f0c56908d6f5901c1ea16b81962108100711c8846",
+  "index.html": "bce5b2b51ee0abfa4136fcca5c4349bdfbd12399c4e687a7382d912a218b3194",
   "llegada.html": "a263e23f8f75240c6178c0bc1e184778ec54c4c7ef00aa937d100fe1965c1a59"
  },
- "apkSha": "83f84a718ee09b1ed1d7d534aea237adc325f2275ab58cdd4b68b40eba20e080"
+ "apkSha": "1771c76699dbe05d7c89b497973be3f54a477a740339ea2fc96d5e7101e5bf22"
 }

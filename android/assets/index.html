@@ -101,7 +101,7 @@ button{transition:transform .12s ease,color .25s,border-color .25s,background-co
 #more[open]>:not(summary){animation:rise .35s ease-out}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #more summary{list-style:none;cursor:pointer;text-align:center;color:var(--mut);padding:14px;font-size:14px;letter-spacing:.08em}#more summary::-webkit-details-marker{display:none}
-.mapw #all{top:10px;bottom:auto}.mapw #follow{top:62px;bottom:auto}
+.mapw .mb[hidden]{display:none}.mapw #all{top:10px;bottom:auto}.mapw #follow{top:62px;bottom:auto}
 .mapw .mb{width:44px;height:44px;min-height:44px;padding:0;border-radius:22px;font-size:20px;line-height:1}
 #msg{position:absolute;left:10px;top:10px;margin:0;z-index:1000;background:var(--bg);padding:6px 12px;border-radius:8px;font-size:13px}#msg[hidden]{display:none}
 .fleet{margin:6px 0 -4px;font-size:13px;color:var(--mut);text-align:center}.fleet b{color:var(--red)}
@@ -125,7 +125,7 @@ footer a{color:inherit}
     <div id="map" role="region" aria-label="Mapa del viaje"></div>
     <p id="msg" role="status" hidden></p>
     <button class="mb" id="all" aria-label="Ver todo">⤢</button>
-    <button class="mb" id="follow" aria-pressed="false" aria-label="Seguirme">◎</button>
+    <button class="mb" hidden id="follow" aria-pressed="false" aria-label="Seguirme">◎</button>
   </div>
   <div class="chips" id="chips"></div>
   <section class="card">
@@ -213,7 +213,7 @@ const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()+n.get
 const load=(k,d)=>{try{const v=JSON.parse(store.get(k,'null'));return v??d}catch(x){return d}};
 const lineOf=id=>L.find(x=>x.id===id);
 const inClaude=window.top!==window;
-let pos=null,prev=null,watch=null,speed=0,rode=0,atStop=null,follow=true,sim=null,jour=null;
+let pos=null,prev=null,watch=null,speed=0,rode=0,atStop=null,follow=false,sim=null,jour=null;
 let home=load('bb-home',null),trail=load('bb-trail',{d:'',p:[]});
 if(trail.d!==iso(new Date()))trail={d:iso(new Date()),p:[]};
 
@@ -411,7 +411,7 @@ const node=(cls,html)=>P.marker(CAMPUS,{interactive:false,zIndexOffset:100,icon:
 const nStop=node('stop'),nFrom=node('from'),nGoal=node('goal','着');
 const label=(m,t)=>{const b=m.getElement()?.querySelector('b');if(b&&b.textContent!==t)b.textContent=t};
 label(nGoal,'Campus');
-let meMk=null,accC=null,drawn='',bounds=null,geo=null,tween=0;
+let meMk=null,accC=null,drawn='',bounds=null,geo=null,tween=0,touched=false,whole=null;
 // reparte un recorrido en n puntos iguales, para poder transformar una línea en otra
 function even(pts,n){
  const c=[0];for(let i=1;i<pts.length;i++)c.push(c[i-1]+hav(pts[i-1],pts[i]));
@@ -441,7 +441,7 @@ function travelTo(to,full,cam){
  tween=requestAnimationFrame(step);
 }
 function drawMap(pl,p,w){
- const l=pl?pl.l:lineOf(S.line),bm=pl&&pl.tr.metro!=null?pl.tr.metro:null,out=ST.indexOf(l.metro),stop=STOP[l.mk];
+ const l=pl?pl.l:lineOf(S.line),tr=pl?pl.tr:travel(home||st(0),l),bm=tr&&tr.metro!=null?tr.metro:null,out=ST.indexOf(l.metro),stop=STOP[l.mk];
  const key=[l.id,bm,home&&home.join()].join('|');
  if(key!==drawn){
   drawn=key;
@@ -455,9 +455,12 @@ function drawMap(pl,p,w){
   if(home){name='Casa';from=home;all.push(home)}
   bounds=P.latLngBounds(all);
   label(nStop,l.stop);label(nFrom,name);nFrom.setOpacity(name?1:0);
-  travelTo({metro:even(metro,60),walk,route:even(ROUTES[l.id],240),stop:[...stop],from:[...from]},{route:ROUTES[l.id],metro},!(p&&follow));
+  whole={route:ROUTES[l.id],metro};touched=false;
+  travelTo({metro:even(metro,60),walk,route:even(ROUTES[l.id],240),stop:[...stop],from:[...from]},whole,!(p&&follow));
  }
  trailLine.setLatLngs(sim?sim.trail:trail.p);
+ // si estás por la zona, que tú también salgas en el mapa
+ if(p&&!follow&&!touched&&!tween&&hav(p,CAMPUS)<20000&&!map.getBounds().contains(p)){bounds.extend(p);travelTo(geo,whole,true)}
  if(p){
   if(!meMk){meMk=P.marker(p,{icon:P.divIcon({className:'',html:'<div class="pulse"></div>',iconSize:[20,20],iconAnchor:[10,10]}),zIndexOffset:1000}).addTo(map);accC=P.circle(p,{radius:20,stroke:false,fillColor:'#1f6feb',fillOpacity:.12}).addTo(map)}
   glide(meMk,p,900);accC.setLatLng(p).setRadius(Math.min(pos.accuracy||20,300));
@@ -465,8 +468,10 @@ function drawMap(pl,p,w){
  }else if(meMk){meMk.remove();accC.remove();meMk=null}
  $('follow').setAttribute('aria-pressed',!!(p&&follow));
 }
+// si cambia el tamaño del mapa (girar, cambiar de pestaña) se vuelve a encajar entero
+new ResizeObserver(()=>{map.invalidateSize(false);if(bounds&&!follow&&!touched&&!tween){const v=view();map.setView(v.c,v.z,{animate:false})}}).observe(map.getContainer());
 // si tocas el mapa, la cámara deja de moverse sola
-map.getContainer().addEventListener('pointerdown',ev=>{if(!ev.target.closest('.bus')){cancelAnimationFrame(tween);tween=0;if(geo)paint(geo)}});
+map.getContainer().addEventListener('pointerdown',ev=>{if(!ev.target.closest('.bus')){touched=true;cancelAnimationFrame(tween);tween=0;if(geo)paint(geo)}});
 map.on('dragstart zoomstart',ev=>{if(ev.type==='dragstart'){follow=false;$('follow').setAttribute('aria-pressed',false)}});
 
 // ---------- GPS ----------
@@ -489,7 +494,7 @@ function startLoc(){
  try{watch=navigator.geolocation.watchPosition(x=>{if(!sim)onFix(x.coords)},er=>{stopLoc();msg(inClaude?'GPS solo en la app instalada':er.code===1?'Permiso denegado':'Sin señal GPS')},{enableHighAccuracy:true,maximumAge:3000,timeout:30000})}catch(x){msg('GPS solo en la app instalada')}
 }
 let lock=null;async function awake(){try{lock=await navigator.wakeLock.request('screen')}catch(x){}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){awake();render();fetchGps()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){follow=false;drawn='';awake();if(!inClaude)startLoc();render();fetchGps()}});
 
 // ---------- ensayo ----------
 $('follow').addEventListener('click',()=>{follow=true;startLoc();render()});
