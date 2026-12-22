@@ -263,7 +263,8 @@ function journey(){
   if(only&&(!pl||pl.l.id!==only)){const l=lineOf(only);pl={l,dep:f(n),arr:n+typical(l.id),tr:{metro:null,t:0},from}}
   if(!pl){const l=lineOf(S.line);pl={l,dep:f(n),arr:n+typical(l.id),tr:{metro:null,t:0},from}}
  }else{
-  pl=bestPlan(from,w.k==='parada'?w.mk:null,only)||(only?bestPlan(from,null,null):null);
+  // una línea elegida a mano se queda, aunque hoy ya no pasen más
+  pl=bestPlan(from,w.k==='parada'?w.mk:null,only)||(only?bestPlan(from,null,only):null);
   // en camino se conservan los pasos del viaje ya empezado
   if(pl&&jour&&w.k!=='sin'&&jour.l.id===pl.l.id&&(w.k!=='fuera'||hav(p,STOP[pl.l.mk])<600))pl.tr=jour.tr;
  }
@@ -272,7 +273,12 @@ function journey(){
 function render(){
  const {p,w,pl,n,from}=journey();
  if(!pl){
-  $('head').innerHTML='<div><h2>No quedan buses hoy</h2></div>';
+  // próxima salida de la línea elegida, en los días siguientes
+  const l=lineOf(S.line),d=new Date();let h='No quedan buses hoy',a='';
+  for(let i=1;i<=62;i++){d.setDate(d.getDate()+1);const x=deps(l.id,0,dkey(d))[0];
+   if(x){h=`${l.id.slice(1)} · ${x.h}`;a=`${i===1?'mañana':d.toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})} · ${l.stop}`;break}}
+  $('head').dataset.h=h;
+  $('head').innerHTML=`<div><h2>${h}</h2><div class="a">${a}</div></div>`;
   $('steps').innerHTML='';
  }else{
   if(S.line!==pl.l.id){S.line=pl.l.id}
