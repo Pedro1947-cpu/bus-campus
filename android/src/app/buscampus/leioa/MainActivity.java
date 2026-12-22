@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setGeolocationEnabled(true);
         s.setAllowFileAccess(false);
-        s.setUserAgentString(s.getUserAgentString() + " BusCampusLeioa/2.3");
+        s.setUserAgentString(s.getUserAgentString() + " BusCampusLeioa/2.5");
         web.setWebViewClient(new WebViewClient() {
             // GPS de los autobuses: el servidor de Bizkaibus no permite pedirlo desde la página, lo pide la app
             @Override
@@ -142,7 +142,7 @@ public class MainActivity extends Activity {
                 TripService t = TripService.live;
                 JSONObject o = new JSONObject();
                 try {
-                    o.put("on", Auto.on(MainActivity.this)).put("ready", has(FINE) && has(BACK)).put("live", t != null)
+                    o.put("on", Auto.on(MainActivity.this)).put("ready", has(FINE) && has(BACK)).put("live", t != null).put("active", Auto.inWindow())
                             .put("gps", ((LocationManager) getSystemService(LocationManager.class)).isLocationEnabled());
                     if (t != null) o.put("dist", t.dist).put("arrived", t.arrived);
                 } catch (JSONException ignored) {}

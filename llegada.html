@@ -51,7 +51,7 @@ function onState(s){
   S=s;const act=s.on&&s.ready,seen=act&&s.live&&s.dist>=0;
   C.toggle('seen',seen);C.toggle('arrived',!!s.arrived);
   $('#far').textContent=s.arrived?'Vamos a llegar':seen?(s.dist<50?'Campus':metres(s.dist)):'';
-  $('#msg').textContent=s.arrived?'':!s.on?'Apagada':!s.ready?'Ubicación: «Permitir siempre»':!s.gps?'Enciende la ubicación':'';
+  $('#msg').textContent=s.arrived?'':!s.on?'Apagada':!s.ready?'Ubicación: «Permitir siempre»':!s.gps?'Enciende la ubicación':s.active===false?'Aviso de 8 a 10':'';
   $('#go').textContent=s.arrived?'Vale':!s.on?'Encender':!s.ready?'Activar':'Apagar';
   if(seen){const k=s.arrived?0:1-Math.exp(-Math.max(0,s.dist)/1500);$('#me').style.transform=`translateY(${(s.dist<50||s.arrived?14:18+62*k).toFixed(1)}px)`}
 }

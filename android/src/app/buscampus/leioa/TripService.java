@@ -92,7 +92,10 @@ public class TripService extends Service {
         PowerManager.WakeLock newWakeLock = ((PowerManager) getSystemService(PowerManager.class)).newWakeLock(1, "llegada:cerca");
         this.wl = newWakeLock;
         newWakeLock.setReferenceCounted(false);
-        this.armed = Auto.prefs(this).getBoolean("armed", false);
+        // cada día empieza preparada, aunque a las 8 ya estés de camino
+        String today = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(new java.util.Date());
+        this.armed = Auto.prefs(this).getBoolean("armed", false) || !today.equals(Auto.prefs(this).getString("day", ""));
+        Auto.prefs(this).edit().putString("day", today).putBoolean("armed", this.armed).apply();
         channels(this);
     }
 
@@ -121,6 +124,10 @@ public class TripService extends Service {
         try {
             startForeground(1, note(), 8);
             ((NotificationManager) getSystemService(NotificationManager.class)).cancel(REPEATS);
+            if (!Auto.inWindow()) {
+                stopSelf();
+                return 2;
+            }
             if (live != this) {
                 live = this;
                 long now = now();
@@ -144,6 +151,10 @@ public class TripService extends Service {
     
     
     public void fix(Location location) {
+        if (!Auto.inWindow()) {
+            Auto.keep(this);
+            return;
+        }
         long now = now();
         if (now - (location.getElapsedRealtimeNanos() / 1000000) > 60000 || !location.hasAccuracy() || location.getAccuracy() > NEAR || this.arrived) {
             return;
