@@ -21,9 +21,10 @@ canvas{position:absolute;left:0;top:0;pointer-events:none}
 .mist{position:absolute;border-radius:50%;background:radial-gradient(closest-side,var(--bg),transparent);opacity:.9;animation:mist 46s ease-in-out infinite alternate}
 @keyframes mist{from{transform:translateX(-26px)}to{transform:translateX(34px)}}
 .barca{position:absolute;left:0;top:0;color:var(--ink);line-height:0}
-.crane{position:absolute;left:0;color:var(--ink);opacity:.8;line-height:0;animation:fly 48s linear infinite}
-@keyframes fly{from{transform:translate(-40px,14px)}50%{transform:translate(calc(var(--w)*.5),-6px)}to{transform:translate(calc(var(--w) + 40px),10px)}}
-.wing{transform-origin:20px 12px;animation:wing 1.7s ease-in-out infinite alternate}@keyframes wing{from{transform:scaleY(1)}to{transform:scaleY(.15)}}
+.crane{position:absolute;left:0;color:var(--ink);opacity:.9;line-height:0;animation:fly 58s linear infinite}
+@keyframes fly{from{transform:translateX(-60px)}to{transform:translateX(calc(var(--w) + 30px))}}
+.crane i{display:block;scale:var(--z);animation:soar 11s ease-in-out infinite alternate}
+@keyframes soar{0%{transform:translateY(7px) rotate(-5deg)}50%{transform:translateY(-5px) rotate(2deg)}100%{transform:translateY(4px) rotate(5deg)}}
 .fude{position:absolute;left:0;top:0;width:34px;height:104px;margin:-104px 0 0 -4px;pointer-events:none;z-index:4;transition:opacity .35s}
 .fude svg{display:block;transform-origin:4px 104px;transform:rotate(24deg)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.crane{display:none}}
@@ -171,10 +172,17 @@ function branch(ctx,x,y,s,ink,inkSolid,bg,kind=season()){
  for(const [u,v,z] of[[-98,2,6.4],[-88,18,5.4],[-70,39,6.8],[-82,-29,7],[-66,-19,5],[-52,19,5.6],[-28,-36,6.6],[-60,1,6.2],[-13,-43,5],[-46,36,4.8],[-34,6,5],[-76,-1,4.4],[-18,-22,4.6]])bloom(ctx,x+u*s,y+v*s,z*s,kind,ink,bg,r);
 }
 // seres que se mueven: grullas, barca y bruma (solo transform y opacidad)
-const crane=`<svg viewBox="0 0 40 24" width="26" height="16"><g fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="1.6" d="M5 13Q14 11 20 13T35 9"/><path stroke-width="1.1" d="M5 13L0 15.500"/><path class="wing" stroke-width="2.4" d="M20 12Q17 5 10 2M21 12Q25 4 32 2"/></g></svg>`;
+// gaviota: cada ala son dos huesos; posturas de arriba, planeo y abajo
+const gull=(()=>{
+ const wing=(s,k,ey,ty,tx)=>{const X=u=>(32+s*u*k).toFixed(1),Y=v=>v.toFixed(1);return`M${X(.5)} 19.500Q${X(6)} ${Y((19+ey)/2-2.500)} ${X(12)} ${Y(ey)}Q${X(tx*.72)} ${Y(ey-.6+(ty-ey)*.22)} ${X(tx)} ${Y(ty)}Q${X(tx*.74)} ${Y(ey+2+(ty-ey)*.42)} ${X(12.500)} ${Y(ey+4)}Q${X(6)} ${Y((23+ey)/2+2)} ${X(.5)} 24Z`};
+ const tip=(s,k,ey,ty,tx)=>{const X=u=>(32+s*u*k).toFixed(1);return`M${X(tx*.78)} ${(ey+(ty-ey)*.42).toFixed(1)}L${X(tx)} ${ty.toFixed(1)}`};
+ const P=[[7,1,22],[13,14,28],[19.500,30,22]],seq=[1,1,0,2,0,2,0,1],t='0;.5;.57;.65;.74;.82;.91;1';
+ const an=(f,s,k)=>`<animate attributeName="d" dur="DUR" begin="BEG" repeatCount="indefinite" calcMode="spline" keyTimes="${t}" keySplines="${Array(7).fill('.4 0 .6 1').join(';')}" values="${seq.map(i=>f(s,k,...P[i])).join(';')}"/>`;
+ const w=(s,k,o)=>`<path d="${wing(s,k,...P[1])}" fill="currentColor" fill-opacity="${o}" stroke="currentColor" stroke-width=".9" stroke-linejoin="round">${an(wing,s,k)}</path><path d="${tip(s,k,...P[1])}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${an(tip,s,k)}</path>`;
+ return(dur,beg)=>`<svg viewBox="0 0 64 36" width="44" height="25" overflow="visible">${(w(-1,.96,.42)+w(1,.86,.62)).replaceAll('DUR',dur+'s').replaceAll('BEG',beg+'s')}<path fill="currentColor" d="M25 25.500L22.500 28.500L28 27Q33 27 37.500 22.500Q40.500 22.200 43 21.200Q40.500 18.200 37.500 18.600Q32 18.600 29 22Z"/></svg>`})();
 const barca=`<svg viewBox="0 0 44 34" width="38" height="29"><path fill="currentColor" d="M2 23Q20 32 42 21Q38 29 24 30Q8 30 2 23"/><path fill="none" stroke="currentColor" stroke-width="1.2" d="M26 26L38 4M16 25V14M24 25V14"/><path fill="currentColor" d="M12 15Q20 8 28 15Z"/><circle cx="33" cy="13" r="2.300" fill="currentColor"/><path fill="currentColor" d="M28 11L33 8L38 11Z"/><path stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M33 16L32 23"/></svg>`;
 function life(box,W,H,{river,mist=[],y=.1,drift=[.95,.88,.8,.72]}){
- box.innerHTML=mist.map((m,i)=>`<i class="mist" style="left:${m[0]*W}px;top:${m[1]*H}px;width:${m[2]*W}px;height:${m[3]*H}px;animation-delay:${-i*7}s"></i>`).join('')+[0,1,2].map(i=>`<span class="crane" style="top:${y*H+[0,11,-7][i]}px;--w:${W}px;animation-delay:${-14+[0,1.1,1.9][i]}s;scale:${[1,.8,.7][i]}">${crane}</span>`).join('')+[.3,.42,.5,.6,.68,.78,.87].map((u,i)=>{const q=river[Math.floor(u*(river.length-1))];return`<svg class="onda" viewBox="0 0 30 8" style="left:${q[0]-11}px;top:${q[1]-3+(i%3-1)*5}px;animation-delay:${-i*2.3}s"><path d="M1 5Q5 1 9 4T18 4T29 3"/></svg>`}).join('')+`<span class="barca">${barca}</span>`;
+ box.innerHTML=mist.map((m,i)=>`<i class="mist" style="left:${m[0]*W}px;top:${m[1]*H}px;width:${m[2]*W}px;height:${m[3]*H}px;animation-delay:${-i*7}s"></i>`).join('')+[[0,1,58,-20],[30,.62,74,-47],[-5,.72,66,-52]].map(([d,z,T,o],i)=>`<span class="crane" style="top:${y*H+d}px;--w:${W}px;--z:${z};animation-duration:${T}s;animation-delay:${o}s"><i>${gull(6.4+i*1.3,-i*2.1)}</i></span>`).join('')+[.3,.42,.5,.6,.68,.78,.87].map((u,i)=>{const q=river[Math.floor(u*(river.length-1))];return`<svg class="onda" viewBox="0 0 30 8" style="left:${q[0]-11}px;top:${q[1]-3+(i%3-1)*5}px;animation-delay:${-i*2.3}s"><path d="M1 5Q5 1 9 4T18 4T29 3"/></svg>`}).join('')+`<span class="barca">${barca}</span>`;
  const b=box.lastElementChild,vis=river.filter(q=>q[0]>30&&q[0]<W-30),k=drift.map(u=>vis[Math.floor(u*(vis.length-1))]);
  const f=q=>`translate(${(q[0]-19).toFixed(1)}px,${(q[1]-22).toFixed(1)}px)`;b.style.transform=f(k[2]);
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)b.animate(k.map(q=>({transform:f(q)})),{duration:80000,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
